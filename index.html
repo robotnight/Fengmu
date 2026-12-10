@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>锋木读书会 · 电子社团谱</title>
+  <meta name="description" content="哈尔滨工程大学锋木读书会电子社团谱——一棵会生长的枫树，每一片叶子都是一位成员，每一条枝桠都是一届传承。" />
+
+  <!-- ========== 外部资源（全部走 CDN，无需构建工具） ========== -->
+
+  <!-- Tailwind CSS：负责通用布局与排版工具类。style.css 里另有本页专属视觉样式 -->
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    /* Tailwind 主题扩展：把社团配色注册成工具类，例如 text-engineering / bg-maple */
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink:        "#0E1B26",   /* 墨蓝：正文与树干主色 */
+            engineering:"#0B3C6E",   /* 工程蓝：主色 */
+            paper:      "#F7F5F0",   /* 纸感米白：页面底色 */
+            maple:      "#B32422",   /* 枫叶红：点缀色 */
+            ember:      "#D4532F",   /* 秋叶橙 */
+            gold:       "#E8A33D"    /* 银杏金 */
+          },
+          fontFamily: {
+            sans: ['"PingFang SC"', '"HarmonyOS Sans SC"', '"Source Han Sans SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Font Awesome：书本、枫叶、锁、箭头等图标
+       国内访问 jsdelivr 可能被重置，这里用它的 fastly 镜像；
+       若仍不稳定可换成 https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css -->
+  <link rel="stylesheet"
+        href="https://fastly.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/css/all.min.css" />
+
+  <!-- 本站样式（树、叶子、动画等核心视觉都在这里） -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body class="font-sans bg-paper text-ink antialiased">
+
+  <!-- =========================================================
+       全局装饰层：纸纹噪点 + 冷暖光晕
+       固定定位、不吃鼠标事件，只负责给整页增加“纸张/空气”的质感
+  ========================================================== -->
+  <div class="page-grain" aria-hidden="true"></div>
+  <div class="page-aura" aria-hidden="true"></div>
+
+  <!-- =========================================================
+       SVG 渐变定义：枫叶的三种秋色 + 未解锁的叶绿
+       这些 <defs> 不显示，仅被下方叶子的 <path fill="url(#...)"> 引用
+  ========================================================== -->
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- 枫红（主力色） -->
+      <linearGradient id="leaf-red" x1="0.15" y1="1" x2="0.85" y2="0">
+        <stop offset="0%"   stop-color="#8E1B26" />
+        <stop offset="55%"  stop-color="#B32422" />
+        <stop offset="100%" stop-color="#E2573A" />
+      </linearGradient>
+      <!-- 秋橙 -->
+      <linearGradient id="leaf-ember" x1="0.1" y1="1" x2="0.9" y2="0">
+        <stop offset="0%"   stop-color="#A8401F" />
+        <stop offset="55%"  stop-color="#D4532F" />
+        <stop offset="100%" stop-color="#EFAE55" />
+      </linearGradient>
+      <!-- 银杏金 -->
+      <linearGradient id="leaf-gold" x1="0.1" y1="1" x2="0.9" y2="0">
+        <stop offset="0%"   stop-color="#B8741F" />
+        <stop offset="50%"  stop-color="#E0A03C" />
+        <stop offset="100%" stop-color="#F2CE7A" />
+      </linearGradient>
+      <!-- 时间胶囊未解锁的绿叶 -->
+      <linearGradient id="leaf-green" x1="0.1" y1="1" x2="0.9" y2="0">
+        <stop offset="0%"   stop-color="#3F5B3C" />
+        <stop offset="55%"  stop-color="#6E8F5B" />
+        <stop offset="100%" stop-color="#A9BE86" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- =========================================================
+       顶部导航：毛玻璃吸顶条
+  ========================================================== -->
+  <header class="site-header" id="top">
+    <div class="site-header__inner">
+
+      <!-- 品牌区：借用社团 logo。logo 为白底 JPG，用 mix-blend-mode 让白底融进米白页面 -->
+      <a class="brand" href="#top" aria-label="锋木读书会 首页">
+        <img class="brand__logo" src="assets/logo.jpg" alt="锋木读书会会徽" width="88" height="88" />
+        <span class="brand__text">
+          <span class="brand__cn">锋木读书会</span>
+          <span class="brand__en">FORM READING</span>
+        </span>
+      </a>
+
+      <!-- 主导航 -->
+      <nav class="site-nav" aria-label="主导航">
+        <a href="#tree">时光树</a>
+        <a href="#cohorts">届别</a>
+        <a href="#capsule">时间胶囊</a>
+        <a href="#about">关于</a>
+      </nav>
+
+      <!-- 主行动按钮：本轮先指到届别区，后续接“提交叶子”表单 -->
+      <a class="btn btn--primary btn--sm" href="#cohorts">
+        留下你的叶子
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- =========================================================
+         Hero：大留白 + 超大标题，Apple 式排版
+    ========================================================== -->
+    <section class="hero">
+      <p class="eyebrow eyebrow--center">
+        <!-- 学校校徽：矢量透明底，放在这里标明“哈尔滨工程大学”的出处 -->
+        <img class="eyebrow__emblem" src="assets/heu-emblem.svg"
+             alt="哈尔滨工程大学校徽" width="22" height="22" />
+        哈尔滨工程大学 · 锋木读书会
+      </p>
+
+      <h1 class="hero__title">
+        一棵会生长的<br />
+        <em>枫树</em>
+      </h1>
+
+      <p class="hero__sub">
+        树干是社团，枝桠是届别，叶子是每一个读过书、也被书读过的我们。<br class="br-pc" />
+        一年一年，枫叶落下，又长出来。
+      </p>
+
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="#tree">
+          走近这棵树
+          <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
+        </a>
+        <a class="btn btn--ghost" href="#capsule">
+          <i class="fa-regular fa-clock" aria-hidden="true"></i>
+          打开时间胶囊
+        </a>
+      </div>
+
+      <!-- 年份刻度：暗示“从第一届到今年”的时间轴 -->
+      <div class="hero__meta" aria-hidden="true">
+        <span>2019</span>
+        <span class="hero__meta-line"></span>
+        <span>今天</span>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         时光树：本页核心
+         结构说明：
+         1. .tree-stage 是定位舞台（相对定位），坐标全部用百分比
+         2. .tree-art 是线描枫树（纯 SVG）
+         3. .leaf 是绝对定位的叶子按钮，--x / --y 决定挂在哪个位置
+         4. .leaf__card 是叶卡（成员信息），hover / focus / 点击时出现
+    ========================================================== -->
+    <section class="tree-section" id="tree">
+      <header class="section-head">
+        <p class="eyebrow eyebrow--center">THE TREE OF COHORTS</p>
+        <h2 class="section-title">每一片叶子，<br class="br-mobile" />都是一段被读过的时光</h2>
+        <p class="section-desc">轻触一片枫叶，读一读它背后的名字、一句话和一本舍不得推荐给别人的书。</p>
+      </header>
+
+      <div class="tree-stage">
+
+        <!-- 舞台背后的暖光：让树像被下午四点的阳光照着 -->
+        <div class="tree-stage__aura" aria-hidden="true"></div>
+
+        <!-- 背景年轮：极淡的同心圆，呼应“时间” -->
+        <svg class="tree-rings" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+          <circle cx="200" cy="200" r="60"  />
+          <circle cx="200" cy="200" r="110" />
+          <circle cx="200" cy="200" r="160" />
+          <circle cx="200" cy="200" r="198" />
+        </svg>
+
+        <!-- ================= 线描枫树 =================
+             全部使用 stroke 描边，模拟毛笔/铅笔线条；
+             树干在底部粗、向上分叉变细，三条主枝对应三届。
+        -->
+        <svg class="tree-art" viewBox="0 0 1100 820" fill="none"
+             aria-hidden="true" focusable="false">
+          <defs>
+            <!-- 树干渐变：底部偏工程蓝，向上渐深，像墨色渗进纸里 -->
+            <linearGradient id="trunk-grad" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%"   stop-color="#123A5A" stop-opacity="0.98" />
+              <stop offset="58%"  stop-color="#1D303C" stop-opacity="0.95" />
+              <stop offset="100%" stop-color="#2A2A28" stop-opacity="0.92" />
+            </linearGradient>
+
+            <!-- 枝条渐变：略微偏暖，和枫叶呼应 -->
+            <linearGradient id="branch-grad" x1="0" y1="1" x2="0.6" y2="0">
+              <stop offset="0%"   stop-color="#22333F" stop-opacity="0.95" />
+              <stop offset="100%" stop-color="#3E2E2A" stop-opacity="0.85" />
+            </linearGradient>
+
+            <!-- 柔光滤镜：只给主干用，避免整棵树发虚 -->
+            <filter id="trunk-soft" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="6" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- 树影：树干背后的模糊投影，让树“浮”在纸面上 -->
+          <g class="tree-shadow" filter="url(#trunk-soft)" stroke="#0E1B26" stroke-opacity="0.09">
+            <path d="M548 792 C544 706 550 624 556 556 C559 514 560 490 561 468"
+                  stroke-width="34" stroke-linecap="round" />
+          </g>
+
+          <!-- ---------- 主根系：向两侧散开的细根，稳住画面 ---------- -->
+          <g class="tree-roots" stroke="#0B3C6E" stroke-opacity="0.34"
+             stroke-width="2" stroke-linecap="round">
+            <path d="M548 792 C500 798 442 806 384 812" />
+            <path d="M552 792 C602 800 660 808 720 814" />
+            <path d="M550 794 C528 802 506 810 486 816" />
+            <path d="M554 794 C580 802 602 810 622 816" />
+            <path d="M548 790 C530 788 510 788 492 790" />
+            <path d="M552 790 C570 788 590 788 606 790" />
+          </g>
+
+          <!-- ---------- 主干：略微波浪的粗线，越往上越细 ---------- -->
+          <path class="tree-trunk"
+                d="M548 800 C544 716 550 630 556 560 C559 516 560 492 561 470"
+                stroke="url(#trunk-grad)" stroke-width="22" stroke-linecap="round" />
+
+          <!-- ---------- 一级枝：三条主枝，分别对应 2019 / 2020 / 2021 ---------- -->
+          <g class="tree-branches" stroke="url(#branch-grad)"
+             stroke-linecap="round" fill="none">
+            <!-- 左主枝 → 2019 届 -->
+            <path d="M558 610 C500 578 420 534 352 484 C300 446 268 402 250 356 C242 334 236 314 232 298"
+                  stroke-width="9" />
+            <!-- 右主枝 → 2020 届 -->
+            <path d="M561 566 C632 534 712 502 782 462 C832 432 868 396 892 358 C902 342 910 326 914 310"
+                  stroke-width="9" />
+            <!-- 中主枝 → 2021 届 -->
+            <path d="M560 486 C552 424 548 344 548 272 C548 232 548 200 548 178"
+                  stroke-width="8" />
+            <!-- 左下副枝：让树冠轮廓更饱满 -->
+            <path d="M558 660 C512 640 462 612 416 578" stroke-width="6" />
+            <!-- 右下副枝 -->
+            <path d="M562 700 C620 682 678 662 724 640" stroke-width="6" />
+          </g>
+
+          <!-- ---------- 二级细枝：从主枝分出的更细枝条，撑起树冠 ---------- -->
+          <g class="tree-twigs" stroke="#42302A" stroke-opacity="0.7"
+             stroke-width="2.6" stroke-linecap="round" fill="none">
+            <!-- 左侧 -->
+            <path d="M352 484 C332 456 322 430 318 406" />
+            <path d="M300 446 C272 438 246 438 222 446" />
+            <path d="M250 356 C228 334 212 314 200 294" />
+            <path d="M352 484 C328 508 306 528 282 544" />
+            <path d="M232 298 C226 282 222 266 220 252" />
+            <path d="M416 578 C394 560 376 542 362 522" />
+            <!-- 右侧 -->
+            <path d="M782 462 C800 434 810 406 816 378" />
+            <path d="M868 396 C892 400 914 408 934 418" />
+            <path d="M892 358 C872 334 858 308 850 284" />
+            <path d="M712 502 C702 472 698 446 696 420" />
+            <path d="M914 310 C930 294 942 280 950 266" />
+            <path d="M724 640 C744 620 758 600 766 578" />
+            <!-- 顶部 -->
+            <path d="M550 344 C522 316 498 292 478 264" />
+            <path d="M548 272 C584 246 612 224 634 202" />
+            <path d="M548 200 C524 180 504 160 490 142" />
+            <path d="M548 200 C574 182 596 166 612 150" />
+            <path d="M548 178 C542 160 540 144 540 130" />
+          </g>
+
+          <!-- ---------- 三级末梢：最细的一层，制造“自然生长”的随机感 ---------- -->
+          <g class="tree-twig-ends" stroke="#513A30" stroke-opacity="0.5"
+             stroke-width="1.3" stroke-linecap="round" fill="none">
+            <path d="M318 406 C314 392 314 378 318 366" />
+            <path d="M282 544 C274 556 268 568 266 580" />
+            <path d="M816 378 C824 368 834 360 846 356" />
+            <path d="M696 420 C688 410 684 400 682 390" />
+            <path d="M766 578 C774 566 780 554 782 542" />
+            <path d="M478 264 C470 250 466 236 466 222" />
+            <path d="M634 202 C648 194 660 190 672 188" />
+            <path d="M612 150 C624 144 636 142 648 142" />
+            <path d="M220 252 C218 240 218 230 220 220" />
+          </g>
+
+          <!-- ---------- 枝端小芽点：让线描不至于太“干脆” ---------- -->
+          <g class="tree-buds" fill="#8E1B26" fill-opacity="0.72">
+            <circle cx="232" cy="298" r="3.4" />
+            <circle cx="914" cy="310" r="3.4" />
+            <circle cx="548" cy="178" r="3.4" />
+            <circle cx="200" cy="294" r="2.6" />
+            <circle cx="950" cy="266" r="2.6" />
+            <circle cx="540" cy="130" r="2.6" />
+            <circle cx="318" cy="406" r="2.6" />
+            <circle cx="816" cy="378" r="2.6" />
+            <circle cx="466" cy="222" r="2.4" />
+            <circle cx="672" cy="188" r="2.4" />
+          </g>
+        </svg>
+
+        <!-- ================= 届别标签 =================
+             跟着枝的方向放置，作为视觉上的“枝名牌”
+        -->
+        <button class="branch-tag branch-tag--2019" type="button"
+                data-cohort-open="2019" aria-label="查看 2019 届成员">
+          <span class="branch-tag__line" aria-hidden="true"></span>
+          <span class="branch-tag__year">2019</span>
+          <span class="branch-tag__label">第一届</span>
+        </button>
+        <button class="branch-tag branch-tag--2020" type="button"
+                data-cohort-open="2020" aria-label="查看 2020 届成员">
+          <span class="branch-tag__line" aria-hidden="true"></span>
+          <span class="branch-tag__year">2020</span>
+          <span class="branch-tag__label">第二届</span>
+        </button>
+        <button class="branch-tag branch-tag--2021" type="button"
+                data-cohort-open="2021" aria-label="查看 2021 届成员">
+          <span class="branch-tag__line" aria-hidden="true"></span>
+          <span class="branch-tag__year">2021</span>
+          <span class="branch-tag__label">第三届</span>
+        </button>
+
+        <!-- =========================================================
+             叶子们（本阶段为硬编码假数据）
+             每个 .leaf 都是一个按钮：
+               --x / --y  → 在舞台中的百分比坐标（叶子中心点）
+               --size     → 叶子直径
+               --delay    → 摆动动画的错峰延迟
+               --shift    → 叶卡的水平微调，防止靠边的卡片出界
+             data-card="below" 表示卡片向下展开（用于树顶的叶子）
+             卡片里依次是：姓名 / 届别职务 / 一句话语录 / 推荐书目
+        ========================================================== -->
+
+        <!-- ---------- 2019 届：左枝 ---------- -->
+
+        <!-- 1. 陈知远 -->
+        <button class="leaf leaf--red" type="button"
+                style="--x:20%; --y:30%; --size:60px; --delay:.2s; --shift:0px;"
+                data-cohort="2019" aria-label="陈知远，2019 届创始成员">
+          <span class="leaf__sway">
+            <svg class="leaf__shape" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="leaf__blade"
+                    d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" />
+              <path class="leaf__veins"
+                    d="M50 88 L50 34 M50 60 L35 46 M50 66 L66 50 M50 74 L38 66 M50 70 L62 60 M50 50 L40 40 M50 46 L59 37" />
+            </svg>
+          </span>
+          <span class="leaf__card">
+            <span class="leaf-card__head">
+              <span class="leaf-card__avatar">陈</span>
+              <span class="leaf-card__id">
+                <span class="leaf-card__name">陈知远</span>
+                <span class="leaf-card__meta">2019 届 · 创始成员</span>
+              </span>
+            </span>
+            <span class="leaf-card__quote">“读书，是把别人的一生借来活一遍。”</span>
+            <span class="leaf-card__book">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+              推荐《活着》· 余华
+            </span>
+          </span>
+        </button>
+
+        <!-- 2. 林清和 -->
+        <button class="leaf leaf--ember" type="button"
+                style="--x:29%; --y:46%; --size:68px; --delay:1.1s; --shift:10px;"
+                data-cohort="2019" aria-label="林清和，2019 届第二任会长">
+          <span class="leaf__sway">
+            <svg class="leaf__shape" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="leaf__blade"
+                    d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" />
+              <path class="leaf__veins"
+                    d="M50 88 L50 34 M50 60 L35 46 M50 66 L66 50 M50 74 L38 66 M50 70 L62 60 M50 50 L40 40 M50 46 L59 37" />
+            </svg>
+          </span>
+          <span class="leaf__card">
+            <span class="leaf-card__head">
+              <span class="leaf-card__avatar">林</span>
+              <span class="leaf-card__id">
+                <span class="leaf-card__name">林清和</span>
+                <span class="leaf-card__meta">2019 届 · 第二任会长</span>
+              </span>
+            </span>
+            <span class="leaf-card__quote">“我们读过的书，最后都长成了自己的骨头。”</span>
+            <span class="leaf-card__book">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+              推荐《百年孤独》· 马尔克斯
+            </span>
+          </span>
+        </button>
+
+        <!-- 3. 苏见秋 -->
+        <button class="leaf leaf--gold" type="button"
+                style="--x:18%; --y:32.5%; --size:52px; --delay:.7s; --shift:14px;"
+                data-cohort="2019" aria-label="苏见秋，2019 届宣传部">
+          <span class="leaf__sway">
+            <svg class="leaf__shape" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="leaf__blade"
+                    d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" />
+              <path class="leaf__veins"
+                    d="M50 88 L50 34 M50 60 L35 46 M50 66 L66 50 M50 74 L38 66 M50 70 L62 60 M50 50 L40 40 M50 46 L59 37" />
+            </svg>
+          </span>
+          <span class="leaf__card">
+            <span class="leaf-card__head">
+              <span class="leaf-card__avatar">苏</span>
+              <span class="leaf-card__id">
+                <span class="leaf-card__name">苏见秋</span>
+                <span class="leaf-card__meta">2019 届 · 宣传部</span>
+              </span>
+            </span>
+            <span class="leaf-card__quote">“秋天把叶子还给土地，书把时间还给我们。”</span>
+            <span class="leaf-card__book">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+              推荐《瓦尔登湖》· 梭罗
+            </span>
+          </span>
+        </button>
+
+        <!-- ---------- 2020 届：右枝 ---------- -->
+
+        <!-- 4. 周叙白 -->
+        <button class="leaf leaf--red" type="button"
+                style="--x:83%; --y:33%; --size:60px; --delay:1.5s; --shift:-18px;"
+                data-cohort="2020" aria-label="周叙白，2020 届会长">
+          <span class="leaf__sway">
+            <svg class="leaf__shape" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="leaf__blade"
+                    d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" />
+              <path class="leaf__veins"
+                    d="M50 88 L50 34 M50 60 L35 46 M50 66 L66 50 M50 74 L38 66 M50 70 L62 60 M50 50 L40 40 M50 46 L59 37" />
+            </svg>
+          </span>
+          <span class="leaf__card">
+            <span class="leaf-card__head">
+              <span class="leaf-card__avatar">周</span>
+              <span class="leaf-card__id">
+                <span class="leaf-card__name">周叙白</span>
+                <span class="leaf-card__meta">2020 届 · 会长</span>
+              </span>
+            </span>
+            <span class="leaf-card__quote">“在东北的冬天里，书是另一间屋子。”</span>
+            <span class="leaf-card__book">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+              推荐《额尔古纳河右岸》· 迟子建
+            </span>
+          </span>
+        </button>
+
+        <!-- 5. 沈星野 -->
+        <button class="leaf leaf--ember" type="button" data-card="below"
+                style="--x:74%; --y:41%; --size:54px; --delay:.4s; --shift:-6px;"
+                data-cohort="2020" aria-label="沈星野，2020 届编辑部">
+          <span class="leaf__sway">
+            <svg class="leaf__shape" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="leaf__blade"
+                    d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" />
+              <path class="leaf__veins"
+                    d="M50 88 L50 34 M50 60 L35 46 M50 66 L66 50 M50 74 L38 66 M50 70 L62 60 M50 50 L40 40 M50 46 L59 37" />
+            </svg>
+          </span>
+          <span class="leaf__card">
+            <span class="leaf-card__head">
+              <span class="leaf-card__avatar">沈</span>
+              <span class="leaf-card__id">
+                <span class="leaf-card__name">沈星野</span>
+                <span class="leaf-card__meta">2020 届 · 编辑部</span>
+              </span>
+            </span>
+            <span class="leaf-card__quote">“每次合上书，都像刚从一个更辽阔的地方回来。”</span>
+            <span class="leaf-card__book">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+              推荐《人类简史》· 尤瓦尔·赫拉利
+            </span>
+          </span>
+        </button>
+
+        <!-- 6. 叶知微 -->
+        <button class="leaf leaf--gold" type="button"
+                style="--x:64%; --y:47%; --size:50px; --delay:1.9s; --shift:0px;"
+                data-cohort="2020" aria-label="叶知微，2020 届外联部">
+          <span class="leaf__sway">
+            <svg class="leaf__shape" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="leaf__blade"
+                    d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" />
+              <path class="leaf__veins"
+                    d="M50 88 L50 34 M50 60 L35 46 M50 66 L66 50 M50 74 L38 66 M50 70 L62 60 M50 50 L40 40 M50 46 L59 37" />
+            </svg>
+          </span>
+          <span class="leaf__card">
+            <span class="leaf-card__head">
+              <span class="leaf-card__avatar">叶</span>
+              <span class="leaf-card__id">
+                <span class="leaf-card__name">叶知微</span>
+                <span class="leaf-card__meta">2020 届 · 外联部</span>
+              </span>
+            </span>
+            <span class="leaf-card__quote">“一个人读书是独处，一群人读书是重逢。”</span>
+            <span class="leaf-card__book">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+              推荐《小王子》· 圣埃克苏佩里
+            </span>
+          </span>
+        </button>
+
+        <!-- ---------- 2021 届：中枝（最新一届，颜色最亮） ---------- -->
+
+        <!-- 7. 江晚舟 -->
+        <button class="leaf leaf--red" type="button" data-card="below"
+                style="--x:44%; --y:28.5%; --size:64px; --delay:.9s; --shift:6px;"
+                data-cohort="2021" aria-label="江晚舟，2021 届会长">
+          <span class="leaf__sway">
+            <svg class="leaf__shape" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="leaf__blade"
+                    d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" />
+              <path class="leaf__veins"
+                    d="M50 88 L50 34 M50 60 L35 46 M50 66 L66 50 M50 74 L38 66 M50 70 L62 60 M50 50 L40 40 M50 46 L59 37" />
+            </svg>
+          </span>
+          <span class="leaf__card">
+            <span class="leaf-card__head">
+              <span class="leaf-card__avatar">江</span>
+              <span class="leaf-card__id">
+                <span class="leaf-card__name">江晚舟</span>
+                <span class="leaf-card__meta">2021 届 · 会长</span>
+              </span>
+            </span>
+            <span class="leaf-card__quote">“我们不是在读书，是在给未来的自己写信。”</span>
+            <span class="leaf-card__book">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+              推荐《我与地坛》· 史铁生
+            </span>
+          </span>
+        </button>
+
+        <!-- 8. 顾春山 -->
+        <button class="leaf leaf--ember" type="button" data-card="below"
+                style="--x:56%; --y:15%; --size:56px; --delay:2.3s; --shift:20px;"
+                data-cohort="2021" aria-label="顾春山，2021 届读书部">
+          <span class="leaf__sway">
+            <svg class="leaf__shape" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="leaf__blade"
+                    d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" />
+              <path class="leaf__veins"
+                    d="M50 88 L50 34 M50 60 L35 46 M50 66 L66 50 M50 74 L38 66 M50 70 L62 60 M50 50 L40 40 M50 46 L59 37" />
+            </svg>
+          </span>
+          <span class="leaf__card">
+            <span class="leaf-card__head">
+              <span class="leaf-card__avatar">顾</span>
+              <span class="leaf-card__id">
+                <span class="leaf-card__name">顾春山</span>
+                <span class="leaf-card__meta">2021 届 · 读书部</span>
+              </span>
+            </span>
+            <span class="leaf-card__quote">“所有认真的阅读，都是一次缓慢的生长。”</span>
+            <span class="leaf-card__book">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+              推荐《月亮与六便士》· 毛姆
+            </span>
+          </span>
+        </button>
+
+        <!-- 9. 温以宁 -->
+        <button class="leaf leaf--gold" type="button"
+                style="--x:49%; --y:12.5%; --size:58px; --delay:1.3s; --shift:16px;"
+                data-cohort="2021" aria-label="温以宁，2021 届设计部">
+          <span class="leaf__sway">
+            <svg class="leaf__shape" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="leaf__blade"
+                    d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" />
+              <path class="leaf__veins"
+                    d="M50 88 L50 34 M50 60 L35 46 M50 66 L66 50 M50 74 L38 66 M50 70 L62 60 M50 50 L40 40 M50 46 L59 37" />
+            </svg>
+          </span>
+          <span class="leaf__card">
+            <span class="leaf-card__head">
+              <span class="leaf-card__avatar">温</span>
+              <span class="leaf-card__id">
+                <span class="leaf-card__name">温以宁</span>
+                <span class="leaf-card__meta">2021 届 · 设计部</span>
+              </span>
+            </span>
+            <span class="leaf-card__quote">“书页翻动的声音，很像风吹过树叶。”</span>
+            <span class="leaf-card__book">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+              推荐《平凡的世界》· 路遥
+            </span>
+          </span>
+        </button>
+
+        <!-- ---------- 几片“待续”的小叶子 ----------
+             注意：这些只是 JS 不可用时的降级装饰叶。
+             正常运行时 main.js 会移除它们，再按每届真实人数重新铺叶。 -->
+
+        <span class="leaf leaf--mini leaf--gold" style="--x:26%; --y:60%; --size:26px; --delay:2.6s;" aria-hidden="true">
+          <span class="leaf__sway">
+            <svg class="leaf__shape" viewBox="0 0 100 100">
+              <path class="leaf__blade"
+                    d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" />
+            </svg>
+          </span>
+        </span>
+        <span class="leaf leaf--mini leaf--ember" style="--x:86%; --y:50%; --size:30px; --delay:1.7s;" aria-hidden="true">
+          <span class="leaf__sway">
+            <svg class="leaf__shape" viewBox="0 0 100 100">
+              <path class="leaf__blade"
+                    d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" />
+            </svg>
+          </span>
+        </span>
+        <span class="leaf leaf--mini leaf--red" style="--x:60%; --y:8%; --size:24px; --delay:.6s;" aria-hidden="true">
+          <span class="leaf__sway">
+            <svg class="leaf__shape" viewBox="0 0 100 100">
+              <path class="leaf__blade"
+                    d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" />
+            </svg>
+          </span>
+        </span>
+
+        <!-- 这一组是纯氛围叶：让树冠像真正入秋的枫树，疏密有致 -->
+        <span class="leaf leaf--mini leaf--red"   style="--x:23.5%; --y:24%;  --size:22px; --delay:3.1s;" aria-hidden="true">
+          <span class="leaf__sway"><svg class="leaf__shape" viewBox="0 0 100 100"><path class="leaf__blade" d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" /></svg></span>
+        </span>
+        <span class="leaf leaf--mini leaf--gold"  style="--x:33%;   --y:40%;  --size:26px; --delay:2.2s;" aria-hidden="true">
+          <span class="leaf__sway"><svg class="leaf__shape" viewBox="0 0 100 100"><path class="leaf__blade" d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" /></svg></span>
+        </span>
+        <span class="leaf leaf--mini leaf--ember" style="--x:14.5%; --y:37%;  --size:20px; --delay:4.3s;" aria-hidden="true">
+          <span class="leaf__sway"><svg class="leaf__shape" viewBox="0 0 100 100"><path class="leaf__blade" d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" /></svg></span>
+        </span>
+        <span class="leaf leaf--mini leaf--red"   style="--x:26%;   --y:52%;  --size:24px; --delay:1.2s;" aria-hidden="true">
+          <span class="leaf__sway"><svg class="leaf__shape" viewBox="0 0 100 100"><path class="leaf__blade" d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" /></svg></span>
+        </span>
+
+        <span class="leaf leaf--mini leaf--gold"  style="--x:86%;   --y:23%;  --size:22px; --delay:3.6s;" aria-hidden="true">
+          <span class="leaf__sway"><svg class="leaf__shape" viewBox="0 0 100 100"><path class="leaf__blade" d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" /></svg></span>
+        </span>
+        <span class="leaf leaf--mini leaf--ember" style="--x:79%;   --y:32%;  --size:24px; --delay:.9s;" aria-hidden="true">
+          <span class="leaf__sway"><svg class="leaf__shape" viewBox="0 0 100 100"><path class="leaf__blade" d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" /></svg></span>
+        </span>
+        <span class="leaf leaf--mini leaf--red"   style="--x:69%;   --y:37%;  --size:22px; --delay:2.8s;" aria-hidden="true">
+          <span class="leaf__sway"><svg class="leaf__shape" viewBox="0 0 100 100"><path class="leaf__blade" d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" /></svg></span>
+        </span>
+        <span class="leaf leaf--mini leaf--gold"  style="--x:89%;   --y:44%;  --size:24px; --delay:1.5s;" aria-hidden="true">
+          <span class="leaf__sway"><svg class="leaf__shape" viewBox="0 0 100 100"><path class="leaf__blade" d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" /></svg></span>
+        </span>
+
+        <span class="leaf leaf--mini leaf--red"   style="--x:53%;   --y:9%;   --size:20px; --delay:3.4s;" aria-hidden="true">
+          <span class="leaf__sway"><svg class="leaf__shape" viewBox="0 0 100 100"><path class="leaf__blade" d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" /></svg></span>
+        </span>
+        <span class="leaf leaf--mini leaf--ember" style="--x:41%;   --y:22%;  --size:22px; --delay:.4s;" aria-hidden="true">
+          <span class="leaf__sway"><svg class="leaf__shape" viewBox="0 0 100 100"><path class="leaf__blade" d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" /></svg></span>
+        </span>
+
+        <!-- ---------- 飘落的叶子层：纯 CSS 动画 ---------- -->
+        <div class="falling-layer" aria-hidden="true">
+          <span class="falling-leaf falling-leaf--red"   style="--left:12%; --dur:15s; --delay:0s;   --drift:8vw;"></span>
+          <span class="falling-leaf falling-leaf--gold"  style="--left:32%; --dur:19s; --delay:4s;   --drift:-6vw;"></span>
+          <span class="falling-leaf falling-leaf--ember" style="--left:55%; --dur:17s; --delay:8s;   --drift:10vw;"></span>
+          <span class="falling-leaf falling-leaf--red"   style="--left:76%; --dur:21s; --delay:2s;   --drift:-9vw;"></span>
+          <span class="falling-leaf falling-leaf--gold"  style="--left:90%; --dur:16s; --delay:11s;  --drift:5vw;"></span>
+        </div>
+
+        <!-- 地面：一条渐隐的地平线 + 落叶的投影 -->
+        <div class="tree-ground" aria-hidden="true"></div>
+      </div>
+
+      <p class="tree-hint">
+        <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
+        悬停或轻点一片叶子
+      </p>
+    </section>
+
+    <!-- =========================================================
+         届别索引：点击整枝进入该届页面（本轮先用 # 占位）
+    ========================================================== -->
+    <section class="cohort-section" id="cohorts">
+      <header class="section-head section-head--left">
+        <p class="eyebrow">COHORTS · 届别</p>
+        <h2 class="section-title section-title--md">从一根枝桠，<br class="br-mobile" />走进一届人的书架</h2>
+      </header>
+
+      <div class="cohort-grid">
+        <!-- 2019 -->
+        <a class="cohort-card" href="#cohorts" data-cohort-open="2019" aria-label="进入 2019 届">
+          <span class="cohort-card__top">
+            <span class="cohort-card__year">2019</span>
+            <span class="cohort-card__badge">第一届</span>
+          </span>
+          <span class="cohort-card__desc">树第一次在这里扎根的那一年。十二个人，一张桌子，一半是书，一半是哈尔滨的雪。</span>
+          <span class="cohort-card__foot">
+            <span class="cohort-card__stat"><i class="fa-solid fa-leaf" aria-hidden="true"></i> 12 位成员</span>
+            <span class="cohort-card__arrow"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+          </span>
+        </a>
+
+        <!-- 2020 -->
+        <a class="cohort-card cohort-card--featured" href="#cohorts" data-cohort-open="2020" aria-label="进入 2020 届">
+          <span class="cohort-card__top">
+            <span class="cohort-card__year">2020</span>
+            <span class="cohort-card__badge">第二届</span>
+          </span>
+          <span class="cohort-card__desc">线上一学期，书页翻动的声音隔着屏幕。我们把读书会搬进了云端，也把它留了下来。</span>
+          <span class="cohort-card__foot">
+            <span class="cohort-card__stat"><i class="fa-solid fa-leaf" aria-hidden="true"></i> 21 位成员</span>
+            <span class="cohort-card__arrow"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+          </span>
+        </a>
+
+        <!-- 2021 -->
+        <a class="cohort-card" href="#cohorts" data-cohort-open="2021" aria-label="进入 2021 届">
+          <span class="cohort-card__top">
+            <span class="cohort-card__year">2021</span>
+            <span class="cohort-card__badge">第三届</span>
+          </span>
+          <span class="cohort-card__desc">枝桠开始分叉的一年。读书会有了自己的编辑部、设计部和第一本年度书单。</span>
+          <span class="cohort-card__foot">
+            <span class="cohort-card__stat"><i class="fa-solid fa-leaf" aria-hidden="true"></i> 34 位成员</span>
+            <span class="cohort-card__arrow"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         时间胶囊：特色功能预告
+         未到解锁时间的留言，前端显示为“绿叶”，不可阅读
+    ========================================================== -->
+    <section class="capsule-section" id="capsule">
+      <div class="capsule-card">
+        <div class="capsule-card__visual" aria-hidden="true">
+          <!-- 一片被“封存”的绿叶：低饱和 + 锁图标 -->
+          <svg class="capsule-leaf" viewBox="0 0 100 100">
+            <path class="capsule-leaf__blade"
+                  d="M50 2 C52 10 55 16 57 22 L64 17 C66 24 66 30 64 35 L78 27 C76 36 82 40 88 42 C82 48 76 52 70 55 L80 64 C72 66 66 66 60 64 L63 76 C58 73 54 70 51 66 L50 96 L49 66 C46 70 42 73 37 76 L40 64 C34 66 28 66 20 64 L30 55 C24 52 18 48 12 42 C18 40 24 36 22 27 L36 35 C34 30 34 24 36 17 L43 22 C45 16 48 10 50 2 Z" />
+            <path class="capsule-leaf__veins"
+                  d="M50 88 L50 34 M50 60 L35 46 M50 66 L66 50 M50 74 L38 66 M50 70 L62 60" />
+          </svg>
+          <span class="capsule-card__lock">
+            <i class="fa-solid fa-lock" aria-hidden="true"></i>
+          </span>
+        </div>
+
+        <div class="capsule-card__body">
+          <p class="eyebrow">TIME CAPSULE · 时间胶囊</p>
+          <h2 class="section-title section-title--sm">写给 2029 年的我们</h2>
+          <p class="section-desc">
+            有些话现在还不能读。等到枫树再长出五圈年轮，这片叶子才会变红、才会打开。
+          </p>
+          <div class="capsule-card__meta">
+            <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> 2029.09.01 解锁</span>
+            <span class="capsule-card__sep" aria-hidden="true"></span>
+            <span>封存于 2024 届毕业季</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 关于：给页面一个收束，也为后续内容留位置 -->
+    <section class="about-section" id="about">
+      <p class="eyebrow eyebrow--center">ABOUT FORM READING</p>
+      <h2 class="about-title">锋木者，<em>锋芒藏于木</em>。</h2>
+      <p class="about-text">
+        我们不急着读完一本书，也不急着成为什么样的人。<br />
+        只是相信，在某个秋天的下午，有人和你翻到了同一页。
+      </p>
+      <a class="btn btn--ghost" href="#tree">
+        回到树下
+        <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
+      </a>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       页脚
+  ========================================================== -->
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <div class="site-footer__brand">
+        <img src="assets/logo.jpg" alt="" class="site-footer__logo" width="64" height="64" />
+        <div>
+          <p class="site-footer__name">锋木读书会</p>
+          <p class="site-footer__en">FORM READING · HEU</p>
+        </div>
+      </div>
+
+      <p class="site-footer__line">由一届又一届锋木人，共同生长。</p>
+
+      <ul class="site-footer__links">
+        <li><a href="#tree">时光树</a></li>
+        <li><a href="#cohorts">届别</a></li>
+        <li><a href="#capsule">时间胶囊</a></li>
+        <li><a href="https://github.com/" target="_blank" rel="noopener">GitHub</a></li>
+      </ul>
+    </div>
+    <p class="site-footer__copy">
+      <img class="site-footer__emblem" src="assets/heu-emblem.svg"
+           alt="哈尔滨工程大学校徽" width="26" height="26" />
+      © 2019–2026 哈尔滨工程大学锋木读书会 · 本站为纪念与传承而建
+    </p>
+  </footer>
+
+  <!-- =========================================================
+       届别弹层：点树枝标签或届别卡时，就地展开该届完整成员墙
+       -----------------------------------------------------------------
+       用原生 <dialog>：自带遮罩、Esc 关闭和焦点限制，
+       不需要引入任何弹窗库。内容由 main.js 按届别渲染。
+  ========================================================== -->
+  <dialog class="cohort-dialog" id="cohortDialog" aria-labelledby="cohortDialogTitle">
+    <div class="cohort-dialog__inner">
+
+      <!-- 头部：年份 / 说明 / 关闭 -->
+      <header class="cohort-dialog__head">
+        <div class="cohort-dialog__heading">
+          <p class="eyebrow">COHORT · 届别</p>
+          <h2 class="cohort-dialog__title" id="cohortDialogTitle">2019 届</h2>
+          <p class="cohort-dialog__desc" data-dialog-desc></p>
+          <p class="cohort-dialog__stats">
+            <span>
+              <i class="fa-solid fa-leaf" aria-hidden="true"></i>
+              <span data-dialog-total>—</span> 位成员
+            </span>
+            <span class="cohort-dialog__dot" aria-hidden="true"></span>
+            <span><span data-dialog-count>—</span> 位已收录</span>
+          </p>
+        </div>
+        <button class="cohort-dialog__close" type="button" data-dialog-close aria-label="关闭">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <!-- 成员墙：由 JS 填充 -->
+      <div class="cohort-dialog__scroll">
+        <div class="cohort-dialog__grid" data-dialog-grid></div>
+      </div>
+
+      <!-- 底部 -->
+      <footer class="cohort-dialog__foot">
+        <p>每一片叶子都还在长。缺的那几位，等你来补上。</p>
+        <button class="btn btn--ghost btn--sm" type="button" data-dialog-close>回到树下</button>
+      </footer>
+
+    </div>
+  </dialog>
+
+  <!-- 数据层：负责读取 data/ 下的 JSON（file:// 下会自动跳过） -->
+  <script src="js/data.js"></script>
+  <!-- 交互与渲染 -->
+  <script src="js/main.js"></script>
+</body>
+</html>

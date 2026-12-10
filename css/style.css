@@ -1,0 +1,1718 @@
+/* =========================================================================
+   锋木读书会 · 电子社团谱
+   style.css — 本页专属视觉：配色、排版节奏、线描枫树、枫叶与叶卡、动效
+   -------------------------------------------------------------------------
+   目录
+   00. 设计变量（改配色只需改这里）
+   01. 基础重置与全局
+   02. 背景质感（纸纹噪点 / 冷暖光晕）
+   03. 通用排版与按钮
+   04. 顶部导航
+   05. Hero 首屏
+   06. 时光树：舞台 / 线描树干 / 届别标签
+   07. 枫叶：形状、摆动、悬停
+   08. 叶卡（成员信息卡）
+   09. 飘落动效与地面
+   10. 届别索引
+   11. 时间胶囊
+   12. 关于与页脚
+   13. 响应式
+   14. 无障碍与减少动效
+   ========================================================================= */
+
+
+/* =========================================================================
+   00. 设计变量
+   —— 工程蓝来自哈工程 VI，枫叶红取秋天枫叶的深红；
+      若社团有官方标准色值，只需替换下面 4 个 --blue / --red 变量。
+   ========================================================================= */
+:root {
+  /* 中性色 */
+  --ink:            #0E1B26;   /* 墨蓝：正文 */
+  --ink-soft:       #2A3A47;   /* 次级正文 */
+  --muted:          #5C6B78;   /* 说明文字 */
+  --muted-light:    #8A97A2;   /* 更弱的标注 */
+  --paper:          #F7F5F0;   /* 纸感米白：页面底色 */
+  --paper-soft:     #FDFCF9;   /* 更亮的纸色：卡片底 */
+  --white:          #FFFFFF;
+
+  /* 工程蓝：取自校徽矢量原色 #004DA1，比原先的深蓝更亮、
+     也更接近“工程蓝”的官方观感；深色档用于 hover 与树干 */
+  --blue:           #004DA1;
+  --blue-600:       #003C80;
+  --blue-100:       #E6EFF8;
+  --blue-50:        #F0F6FC;
+
+  /* 枫叶红 / 秋色 */
+  --red:            #B32422;
+  --red-deep:       #8E1B26;
+  --ember:          #D4532F;
+  --gold:           #E8A33D;
+
+  /* 线条与阴影 */
+  --line:           rgba(14, 27, 38, 0.10);
+  --line-strong:    rgba(14, 27, 38, 0.18);
+  --shadow-card:    0 30px 60px -40px rgba(14, 27, 38, 0.45);
+  --shadow-pop:     0 24px 60px -24px rgba(14, 27, 38, 0.40);
+
+  /* 字体：全部走系统字体，国内访问不依赖 Google Fonts，首屏更快 */
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Source Han Sans SC",
+               "Noto Sans SC", "Microsoft YaHei", system-ui, -apple-system,
+               "Segoe UI", Roboto, sans-serif;
+
+  /* 圆角 */
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 24px;
+  --r-xl: 30px;
+
+  /* 版心 */
+  --container: 1160px;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+
+  /* 缓动：Apple 式“先快后慢再收住” */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+
+/* =========================================================================
+   01. 基础重置
+   ========================================================================= */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  /* 锚点跳转时避开吸顶导航 */
+  scroll-padding-top: 96px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  overflow-x: hidden;          /* 树在移动端会略微超出，裁掉横向滚动条 */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 让固定背景层不盖住内容 */
+main,
+.site-header,
+.site-footer { position: relative; z-index: 1; }
+
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; }
+
+/* 隐藏掉只用于放渐变定义的 SVG */
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+
+/* =========================================================================
+   02. 背景质感
+   ========================================================================= */
+
+/* 冷暖光晕：左上秋日金光、右上工程蓝、底部一丝枫红 */
+.page-aura {
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 30% at 16% 10%, rgba(232, 163, 61, 0.16), transparent 70%),
+    radial-gradient(34% 28% at 86% 18%, rgba(11, 60, 110, 0.12),  transparent 72%),
+    radial-gradient(52% 42% at 50% 92%, rgba(179, 36, 34, 0.07),   transparent 70%);
+}
+
+/* 纸纹噪点：一层极淡的颗粒，模拟纸张。用内联 SVG 生成，不额外请求图片 */
+.page-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 200;               /* 盖在内容之上，但 pointer-events:none */
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+
+/* =========================================================================
+   03. 通用排版与按钮
+   ========================================================================= */
+
+/* 小标签：全大写英文 + 宽字距，Apple 常用的“eyebrow” */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.eyebrow--center { justify-content: center; }
+
+/* Hero 里的小校徽：比文字略大一点，作为“出处”的视觉锚点 */
+.eyebrow__emblem {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  object-fit: contain;
+  opacity: 0.92;
+}
+
+.eyebrow__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 4px rgba(179, 36, 34, 0.12);
+}
+
+/* 章节标题 */
+.section-title {
+  margin: 0.7rem 0 0;
+  font-size: clamp(1.9rem, 3.4vw, 3rem);
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.035em;
+}
+
+.section-title--md { font-size: clamp(1.7rem, 2.8vw, 2.4rem); }
+.section-title--sm { font-size: clamp(1.5rem, 2.4vw, 2rem); }
+
+.section-desc {
+  margin: 1rem 0 0;
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: clamp(0.94rem, 1.2vw, 1.02rem);
+  line-height: 1.85;
+}
+
+.section-head {
+  max-width: 720px;
+  margin: 0 auto clamp(2.5rem, 5vw, 4rem);
+  padding: 0 var(--gutter);
+  text-align: center;
+}
+
+.section-head--left {
+  max-width: var(--container);
+  margin-left: auto;
+  margin-right: auto;
+  text-align: left;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.section-head--left .section-desc { margin-left: 0; }
+
+/* 按钮 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.85rem 1.5rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.35s var(--ease-out),
+              background-color 0.3s ease,
+              box-shadow 0.35s ease,
+              border-color 0.3s ease;
+}
+
+.btn i { font-size: 0.78em; transition: transform 0.35s var(--ease-out); }
+
+.btn--primary {
+  background: var(--blue);
+  color: var(--white);
+  box-shadow: 0 10px 26px -14px rgba(11, 60, 110, 0.9);
+}
+
+.btn--primary:hover {
+  background: var(--blue-600);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px -16px rgba(11, 60, 110, 0.95);
+}
+
+.btn--primary:hover i { transform: translateX(3px); }
+
+.btn--ghost {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: var(--line);
+  color: var(--ink);
+  backdrop-filter: blur(8px);
+}
+
+.btn--ghost:hover {
+  background: var(--white);
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+}
+
+.btn--ghost:hover i { transform: translateY(-2px); }
+
+.btn--sm { padding: 0.62rem 1.1rem; font-size: 0.82rem; }
+
+/* 键盘焦点：只在键盘导航时出现，不干扰鼠标用户 */
+:focus-visible {
+  outline: 2px solid var(--blue-600);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+
+/* =========================================================================
+   04. 顶部导航
+   ========================================================================= */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(247, 245, 240, 0.72);
+  border-bottom: 1px solid transparent;
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  transition: border-color 0.4s ease, background-color 0.4s ease;
+}
+
+/* 滚动后由 JS 加上，出现一条极细的分隔线 */
+.site-header.is-scrolled {
+  background: rgba(247, 245, 240, 0.86);
+  border-bottom-color: var(--line);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 0.7rem var(--gutter);
+}
+
+/* 品牌区 */
+.brand { display: inline-flex; align-items: center; gap: 0.7rem; }
+
+.brand__logo {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  /* logo 是白底 JPG：multiply 让白底融进米白背景，只留下红色图形 */
+  mix-blend-mode: multiply;
+  border-radius: 10px;
+}
+
+.brand__text { display: flex; flex-direction: column; line-height: 1.15; }
+
+.brand__cn {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.brand__en {
+  font-size: 0.56rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  color: var(--muted-light);
+}
+
+/* 主导航 */
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2.2vw, 2rem);
+  margin-left: auto;
+}
+
+.site-nav a {
+  position: relative;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+  transition: color 0.3s ease;
+}
+
+.site-nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 1px;
+  background: var(--red);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s var(--ease-out);
+}
+
+.site-nav a:hover { color: var(--ink); }
+.site-nav a:hover::after { transform: scaleX(1); }
+
+.site-header .btn--primary { margin-left: 0.4rem; }
+
+
+/* =========================================================================
+   05. Hero 首屏
+   ========================================================================= */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* 上下留白是“高级感”的主要来源 */
+  min-height: min(86vh, 820px);
+  padding: clamp(3.5rem, 8vw, 6rem) var(--gutter) clamp(2.5rem, 6vw, 4.5rem);
+  text-align: center;
+}
+
+.hero__title {
+  margin: 1.1rem 0 0;
+  font-size: clamp(2.9rem, 8.4vw, 7rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+}
+
+/* “枫树”两个字用秋色渐变，作为整页唯一的大面积亮色 */
+.hero__title em {
+  display: inline-block;
+  font-style: normal;
+  background: linear-gradient(115deg, var(--red-deep) 0%, var(--red) 34%, var(--ember) 68%, var(--gold) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* 渐变文字在某些浏览器边缘发虚，加一点 padding 兜底 */
+  padding-right: 0.06em;
+}
+
+.hero__sub {
+  margin: 1.6rem 0 0;
+  max-width: 40em;
+  font-size: clamp(0.95rem, 1.35vw, 1.1rem);
+  line-height: 1.9;
+  color: var(--muted);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-top: 2.2rem;
+}
+
+/* 年份刻度：一条细线两端写年份，暗示时间轴 */
+.hero__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  color: var(--muted-light);
+  text-transform: uppercase;
+}
+
+.hero__meta-line {
+  display: block;
+  width: clamp(60px, 10vw, 120px);
+  height: 1px;
+  background: linear-gradient(90deg, var(--line-strong), rgba(14, 27, 38, 0.02));
+}
+
+.hero__meta-line:last-of-type { transform: scaleX(-1); }
+
+
+/* =========================================================================
+   06. 时光树
+   ========================================================================= */
+.tree-section {
+  position: relative;
+  padding: clamp(3rem, 7vw, 5rem) var(--gutter) clamp(4rem, 8vw, 7rem);
+}
+
+/* 舞台：所有树和叶子都按这个 1100×820 的画布定位 */
+.tree-stage {
+  position: relative;
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  aspect-ratio: 1100 / 820;
+}
+
+/* 树背后的暖光，像下午四点的阳光从树冠后面照过来 */
+.tree-stage__aura {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  width: 78%;
+  height: 76%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(232, 163, 61, 0.20), transparent 72%),
+    radial-gradient(closest-side, rgba(212, 83, 47, 0.10), transparent 70%);
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+/* 背景年轮：极淡的同心圆 */
+.tree-rings {
+  position: absolute;
+  right: -4%;
+  top: 4%;
+  width: 46%;
+  height: auto;
+  aspect-ratio: 1;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.tree-rings circle {
+  fill: none;
+  stroke: rgba(11, 60, 110, 0.10);
+  stroke-width: 0.7;
+  stroke-dasharray: 2 8;
+}
+
+/* 线描枫树本体 */
+.tree-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  /* 入场：从下往上“长出来” */
+  animation: tree-grow 2.1s var(--ease-out) 0.15s both;
+}
+
+@keyframes tree-grow {
+  from { clip-path: inset(100% 0 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+
+/* 枝干线条：轻微的光晕，让墨线不像贴纸 */
+.tree-trunk,
+.tree-branches path {
+  filter: drop-shadow(0 2px 6px rgba(11, 60, 110, 0.10));
+}
+
+/* 届别标签：贴在枝旁边，像标本签 */
+/* 届别标签：现在同时是“进入该届”的按钮 */
+.branch-tag {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0;
+  animation: tag-in 0.8s var(--ease-out) 1.5s both;
+}
+
+.branch-tag:hover .branch-tag__year { color: var(--red); }
+
+.branch-tag:hover .branch-tag__line {
+  width: 40px;
+  background: var(--red);
+}
+
+.branch-tag__line { transition: width 0.35s var(--ease-out), background-color 0.3s ease; }
+.branch-tag__year { transition: color 0.3s ease; }
+
+@keyframes tag-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.branch-tag__line {
+  width: 26px;
+  height: 1px;
+  margin-bottom: 0.35rem;
+  background: var(--line-strong);
+}
+
+.branch-tag__year {
+  font-size: clamp(0.95rem, 1.4vw, 1.15rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.branch-tag__label {
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  color: var(--muted-light);
+}
+
+/* 三个标签的位置：跟着各自枝条的方向 */
+.branch-tag--2019 { left: 5%;  top: 46%; }
+.branch-tag--2020 { right: 4%; top: 46%; text-align: right; }
+.branch-tag--2020 .branch-tag__line { margin-left: auto; }
+.branch-tag--2021 { left: 64%; top: 4%;  }
+
+/* 数据驱动生成、但没写在 CSS 里的届别标签（例如 2022 届）靠这个类右对齐 */
+.branch-tag--right { text-align: right; }
+.branch-tag--right .branch-tag__line { margin-left: auto; }
+
+.tree-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  color: var(--muted-light);
+}
+
+.tree-hint i { font-size: 0.72rem; color: var(--red); opacity: 0.7; }
+
+
+/* =========================================================================
+   07. 枫叶
+   -------------------------------------------------------------------------
+   结构：.leaf（定位 + 点击区域）> .leaf__sway（随风摆动）> .leaf__shape（SVG）
+        叶卡 .leaf__card 与 .leaf__sway 同级，避免被摆动的 transform 带走
+   ========================================================================= */
+.leaf {
+  /* 尺寸：--size 是设计尺寸（由 HTML 内联给出），--k 是响应式缩放系数 */
+  --k: 1;
+  --s: calc(var(--size, 56px) * var(--k));
+
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  /* 用负 margin 把叶子中心对准坐标点（不用 transform，保证叶卡的 fixed 定位正确） */
+  margin-left: calc(var(--s) / -2);
+  margin-top: calc(var(--s) / -2);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  /* 入场：只淡入，不做位移，避免影响定位 */
+  opacity: 0;
+  animation: leaf-fade 1s ease calc(var(--delay, 0s) + 0.6s) forwards;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@keyframes leaf-fade { to { opacity: 1; } }
+
+/* 装饰叶（不可点击、没有叶卡） */
+.leaf--mini {
+  cursor: default;
+  pointer-events: none;
+  opacity: 0;
+  animation: leaf-fade 1.2s ease calc(var(--delay, 0s) + 0.9s) forwards;
+}
+
+/* 未录入成员的“淡叶”：由 main.js 按人数自动生成，只贡献树冠密度 */
+.leaf--ghost {
+  opacity: 0.55;
+  pointer-events: none;
+  cursor: default;
+  z-index: 0;
+  animation: none;
+}
+
+/* 淡叶不做阴影和摆动，几十片同时存在也不拖性能 */
+.leaf--ghost .leaf__shape {
+  filter: none;
+}
+
+/* 成员叶永远压在淡叶之上，点击不被挡住 */
+.leaf { z-index: 2; }
+
+/* 随风轻摆：以叶柄为轴，幅度只有 1-2 度，飘但是不乱 */
+.leaf__sway {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 92%;
+  animation: leaf-sway var(--sway, 7s) ease-in-out calc(var(--delay, 0s)) infinite;
+}
+
+@keyframes leaf-sway {
+  0%   { transform: rotate(-1.8deg) translateY(0); }
+  28%  { transform: rotate(0.9deg)  translateY(-2px); }
+  52%  { transform: rotate(1.7deg)  translateY(-1px); }
+  76%  { transform: rotate(-0.6deg) translateY(1px); }
+  100% { transform: rotate(-1.8deg) translateY(0); }
+}
+
+.leaf__shape {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 80%;
+  transition: transform 0.5s var(--ease-out), filter 0.5s ease;
+  filter: drop-shadow(0 6px 9px rgba(120, 40, 24, 0.18));
+}
+
+/* 叶脉：细白线，让叶子有纸张/叶片的纹理感 */
+.leaf__veins,
+.capsule-leaf__veins {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.34);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+/* 三种秋色 */
+.leaf--red   .leaf__blade { fill: url(#leaf-red); }
+.leaf--ember .leaf__blade { fill: url(#leaf-ember); }
+.leaf--gold  .leaf__blade { fill: url(#leaf-gold); }
+
+.leaf__blade {
+  stroke: rgba(110, 22, 20, 0.22);
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+}
+
+/* 有故事的主叶子：背后一层很淡的暖光，和纯装饰叶区分开。
+   平时几乎不可见，悬停时慢慢亮起来，像被阳光照到。 */
+.leaf:not(.leaf--mini)::before {
+  content: "";
+  position: absolute;
+  inset: -26%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(212, 83, 47, 0.22), transparent 72%);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+
+.leaf:not(.leaf--mini):hover::before,
+.leaf:not(.leaf--mini).is-open::before { opacity: 1; }
+
+/* 悬停：叶子放大并轻轻侧身；叶卡浮现 */
+.leaf:hover { z-index: 30; }
+
+.leaf:hover .leaf__shape,
+.leaf:focus-visible .leaf__shape,
+.leaf.is-open .leaf__shape {
+  transform: scale(1.16) rotate(-5deg);
+  filter: drop-shadow(0 12px 20px rgba(120, 30, 20, 0.34));
+}
+
+.leaf:focus-visible { outline: none; }
+.leaf:focus-visible .leaf__shape {
+  outline: 2px solid var(--blue-600);
+  outline-offset: 4px;
+  border-radius: 40%;
+}
+
+/* 小叶子在悬停时也轻微响应（纯装饰，不做卡片） */
+.leaf--mini .leaf__shape { opacity: 0.85; }
+
+
+/* =========================================================================
+   08. 叶卡
+   ========================================================================= */
+.leaf__card {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 18px);
+  z-index: 5;
+  display: block;
+  width: 300px;
+  padding: 1.05rem 1.15rem;
+  border: 1px solid rgba(14, 27, 38, 0.08);
+  border-radius: var(--r-md);
+  /* 底色接近实白：叶卡浮在树冠上，不能让背后的叶子透上来抢文字 */
+  background: rgba(253, 252, 249, 0.985);
+  box-shadow: var(--shadow-pop), 0 2px 8px rgba(14, 27, 38, 0.05);
+  backdrop-filter: blur(24px) saturate(1.2);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  text-align: left;
+  white-space: normal;
+
+  /* 隐藏态：略微下沉 + 缩小，配合透明度出现 */
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(calc(-50% + var(--shift, 0px)), 8px) scale(0.97);
+  transform-origin: 50% 100%;
+  transition: opacity 0.3s ease,
+              transform 0.42s var(--ease-out),
+              visibility 0.3s;
+}
+
+/* 卡片底部的小三角，指向叶子 */
+.leaf__card::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - var(--shift, 0px));
+  bottom: -5.5px;
+  width: 11px;
+  height: 11px;
+  background: rgba(253, 252, 249, 0.985);
+  border-right: 1px solid rgba(14, 27, 38, 0.08);
+  border-bottom: 1px solid rgba(14, 27, 38, 0.08);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+/* 向上展开的卡片（默认） */
+.leaf__card { transform-origin: 50% 100%; }
+
+/* 树顶的叶子：卡片向下展开 */
+.leaf[data-card="below"] .leaf__card {
+  top: calc(100% + 18px);
+  bottom: auto;
+  transform: translate(calc(-50% + var(--shift, 0px)), -8px) scale(0.97);
+  transform-origin: 50% 0;
+}
+
+.leaf[data-card="below"] .leaf__card::after {
+  top: -5.5px;
+  bottom: auto;
+  border-top: 1px solid rgba(14, 27, 38, 0.08);
+  border-left: 1px solid rgba(14, 27, 38, 0.08);
+  border-right: 0;
+  border-bottom: 0;
+}
+
+/* 显示态：悬停（仅真鼠标设备）/ 键盘聚焦 / 点击固定 */
+.leaf:focus-visible .leaf__card,
+.leaf.is-open .leaf__card {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(calc(-50% + var(--shift, 0px)), 0) scale(1);
+}
+
+.leaf[data-card="below"]:focus-visible .leaf__card,
+.leaf[data-card="below"].is-open .leaf__card {
+  transform: translate(calc(-50% + var(--shift, 0px)), 0) scale(1);
+}
+
+@media (hover: hover) {
+  .leaf:hover .leaf__card {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(calc(-50% + var(--shift, 0px)), 0) scale(1);
+  }
+}
+
+/* 卡片内部排版 */
+.leaf-card__head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.leaf-card__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, var(--blue) 0%, var(--blue-600) 100%);
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 0.95rem;
+  font-weight: 500;
+  box-shadow: 0 4px 12px -6px rgba(11, 60, 110, 0.8);
+}
+
+.leaf-card__id { display: flex; flex-direction: column; line-height: 1.3; }
+
+.leaf-card__name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.leaf-card__meta {
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.leaf-card__quote {
+  display: block;
+  margin-top: 0.85rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid rgba(179, 36, 34, 0.35);
+  font-size: 0.86rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
+.leaf-card__book {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.9rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  background: var(--blue-50);
+  color: var(--blue);
+  font-size: 0.7rem;
+  letter-spacing: 0.01em;
+}
+
+.leaf-card__book i { font-size: 0.7em; opacity: 0.8; }
+
+
+/* =========================================================================
+   09. 飘落动效与地面
+   ========================================================================= */
+.falling-layer {
+  position: absolute;
+  inset: -2% 0 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 用 clip-path 多边形裁出一片简化的枫叶轮廓 */
+.falling-leaf {
+  position: absolute;
+  top: -6%;
+  left: var(--left);
+  width: 15px;
+  height: 15px;
+  opacity: 0;
+  background: var(--red);
+  clip-path: polygon(
+    50% 0%, 58% 22%, 70% 12%, 68% 32%, 88% 26%, 80% 46%,
+    100% 52%, 78% 66%, 86% 84%, 66% 78%, 56% 100%, 50% 80%,
+    44% 100%, 34% 78%, 14% 84%, 22% 66%, 0% 52%, 20% 46%,
+    12% 26%, 32% 32%, 30% 12%, 42% 22%
+  );
+  animation: leaf-fall var(--dur, 18s) linear var(--delay, 0s) infinite;
+}
+
+.falling-leaf--red   { background: linear-gradient(150deg, #E2573A, var(--red-deep)); }
+.falling-leaf--ember { background: linear-gradient(150deg, #EFAE55, var(--ember)); }
+.falling-leaf--gold  { background: linear-gradient(150deg, #F2CE7A, #C98A2A); }
+
+/* 飘落：top 负责下落，transform 负责摇摆与旋转 */
+@keyframes leaf-fall {
+  0% {
+    top: -6%;
+    transform: translateX(0) rotate(0deg);
+    opacity: 0;
+  }
+  8% { opacity: 0.85; }
+  35% { transform: translateX(var(--drift, 6vw)) rotate(140deg); }
+  65% { transform: translateX(calc(var(--drift, 6vw) * -0.7)) rotate(280deg); }
+  92% { opacity: 0.7; }
+  100% {
+    top: 104%;
+    transform: translateX(calc(var(--drift, 6vw) * 0.4)) rotate(420deg);
+    opacity: 0;
+  }
+}
+
+/* 地面：树根处的一小片阴影 + 一条渐隐地平线 */
+.tree-ground {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5%;
+  width: 46%;
+  height: 26px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(14, 27, 38, 0.10), transparent 72%);
+  pointer-events: none;
+}
+
+.tree-ground::after {
+  content: "";
+  position: absolute;
+  left: -24%;
+  right: -24%;
+  bottom: -2px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(14, 27, 38, 0.10), transparent);
+}
+
+
+/* =========================================================================
+   10. 届别索引
+   ========================================================================= */
+.cohort-section {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: clamp(4rem, 9vw, 7rem) var(--gutter);
+}
+
+.cohort-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(0.9rem, 1.6vw, 1.25rem);
+}
+
+.cohort-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 270px;
+  padding: clamp(1.4rem, 2.2vw, 1.9rem);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.62);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.5s var(--ease-out),
+              box-shadow 0.5s ease,
+              background-color 0.4s ease,
+              border-color 0.4s ease;
+}
+
+.cohort-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(179, 36, 34, 0.28);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+
+.cohort-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cohort-card__year {
+  font-size: clamp(2.1rem, 3.4vw, 2.7rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.cohort-card__badge {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.cohort-card__desc {
+  display: block;
+  margin-top: 1.15rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.8;
+}
+
+.cohort-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 1.5rem;
+}
+
+.cohort-card__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.cohort-card__stat i { color: var(--red); font-size: 0.72em; }
+
+.cohort-card__arrow {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+  transition: background-color 0.35s ease,
+              color 0.35s ease,
+              border-color 0.35s ease,
+              transform 0.4s var(--ease-out);
+}
+
+.cohort-card:hover .cohort-card__arrow {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--white);
+  transform: translateX(3px);
+}
+
+/* 最新一届用深蓝底突出，形成视觉锚点 */
+.cohort-card--featured {
+  background: linear-gradient(150deg, #004DA1 0%, #06407C 55%, #0E3555 100%);
+  border-color: transparent;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.cohort-card--featured .cohort-card__year { color: var(--white); }
+.cohort-card--featured .cohort-card__badge {
+  border-color: rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.72);
+}
+.cohort-card--featured .cohort-card__desc { color: rgba(255, 255, 255, 0.66); }
+.cohort-card--featured .cohort-card__stat { color: rgba(255, 255, 255, 0.7); }
+.cohort-card--featured .cohort-card__stat i { color: #F0A96B; }
+.cohort-card--featured .cohort-card__arrow {
+  border-color: rgba(255, 255, 255, 0.24);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.cohort-card--featured:hover {
+  background: linear-gradient(150deg, #0060C4 0%, #06468A 55%, #103A5E 100%);
+  border-color: transparent;
+}
+
+.cohort-card--featured:hover .cohort-card__arrow {
+  background: var(--white);
+  border-color: var(--white);
+  color: var(--blue);
+}
+
+
+/* =========================================================================
+   11. 时间胶囊
+   ========================================================================= */
+.capsule-section {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 0 var(--gutter) clamp(4.5rem, 9vw, 7rem);
+}
+
+.capsule-card {
+  display: grid;
+  grid-template-columns: 0.82fr 1.18fr;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: rgba(255, 255, 255, 0.66);
+}
+
+/* 左侧视觉区：浅蓝渐变的“封存舱” */
+.capsule-card__visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 260px;
+  padding: 2rem;
+  background:
+    radial-gradient(70% 60% at 30% 20%, rgba(232, 163, 61, 0.16), transparent 70%),
+    linear-gradient(150deg, var(--blue-50) 0%, #E4EDF4 100%);
+  border-right: 1px solid var(--line);
+}
+
+.capsule-leaf {
+  width: clamp(120px, 16vw, 168px);
+  height: auto;
+  opacity: 0.72;
+  transform: rotate(-8deg);
+  filter: drop-shadow(0 14px 22px rgba(63, 91, 60, 0.22));
+  animation: capsule-float 7s ease-in-out infinite;
+}
+
+@keyframes capsule-float {
+  0%, 100% { transform: rotate(-8deg) translateY(0); }
+  50%      { transform: rotate(-4deg) translateY(-8px); }
+}
+
+.capsule-leaf__blade { fill: url(#leaf-green); }
+
+/* 锁：盖在叶子上，表示未解锁 */
+.capsule-card__lock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 8px 24px -12px rgba(14, 27, 38, 0.5);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  backdrop-filter: blur(6px);
+}
+
+.capsule-card__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.8rem, 3.4vw, 3rem);
+}
+
+.capsule-card__body .section-desc { max-width: 40ch; }
+
+.capsule-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 1.4rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.capsule-card__meta i { color: var(--blue); opacity: 0.7; margin-right: 0.2rem; }
+
+.capsule-card__sep {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+
+/* =========================================================================
+   12. 关于与页脚
+   ========================================================================= */
+.about-section {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(4rem, 9vw, 7rem) var(--gutter) clamp(4.5rem, 9vw, 7.5rem);
+  text-align: center;
+}
+
+.about-title {
+  margin: 1rem 0 0;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+}
+
+.about-title em {
+  font-style: normal;
+  color: var(--red);
+}
+
+.about-text {
+  margin: 1.4rem 0 2rem;
+  font-size: clamp(0.92rem, 1.3vw, 1.02rem);
+  line-height: 2;
+  color: var(--muted);
+}
+
+.site-footer {
+  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.site-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2.5rem;
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: clamp(2rem, 4vw, 3rem) var(--gutter) 1.5rem;
+}
+
+.site-footer__brand { display: flex; align-items: center; gap: 0.85rem; }
+
+.site-footer__logo {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  border-radius: 8px;
+  opacity: 0.9;
+}
+
+.site-footer__name { margin: 0; font-size: 0.9rem; font-weight: 600; letter-spacing: 0.05em; }
+
+.site-footer__en {
+  margin: 0.1rem 0 0;
+  font-size: 0.56rem;
+  letter-spacing: 0.22em;
+  color: var(--muted-light);
+}
+
+.site-footer__line {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.site-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.1rem;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer__links a {
+  font-size: 0.78rem;
+  color: var(--muted);
+  transition: color 0.3s ease;
+}
+
+.site-footer__links a:hover { color: var(--red); }
+
+.site-footer__copy {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 var(--gutter) 2rem;
+  max-width: var(--container);
+  margin-inline: auto;
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+  color: var(--muted-light);
+}
+
+.site-footer__emblem {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  object-fit: contain;
+  opacity: 0.8;
+}
+
+
+/* =========================================================================
+   13. 响应式
+   ========================================================================= */
+
+/* 小桌面 / 平板横屏 */
+@media (max-width: 1024px) {
+  .leaf { --k: 0.86; }
+  .leaf__card { width: 272px; }
+}
+
+/* 平板 */
+@media (max-width: 860px) {
+  .cohort-grid { grid-template-columns: repeat(2, 1fr); }
+  .cohort-card:last-child { grid-column: span 2; min-height: 220px; }
+
+  .capsule-card { grid-template-columns: 1fr; }
+  .capsule-card__visual {
+    min-height: 200px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .site-nav { display: none; }
+  .site-header .btn--primary { margin-left: auto; }
+}
+
+/* 手机：树放大到屏幕外，形成“走近树冠”的取景；叶卡改为底部浮层 */
+@media (max-width: 720px) {
+  html { scroll-padding-top: 80px; }
+
+  .brand__logo { width: 36px; height: 36px; }
+  .brand__cn { font-size: 0.86rem; }
+  .brand__en { font-size: 0.5rem; letter-spacing: 0.2em; }
+
+  .hero { min-height: auto; padding-top: clamp(2.8rem, 12vw, 4rem); }
+  .hero__title { font-size: clamp(2.6rem, 12vw, 4rem); }
+  .hero__sub br.br-pc { display: none; }
+
+  .br-mobile { display: none; }
+
+  /* 舞台略微横向放大：树和叶子一起变大，两侧只裁掉很少一部分 */
+  .tree-stage {
+    width: 122%;
+    margin-left: -11%;
+  }
+
+  .leaf { --k: 0.72; }
+  /* 移动端舞台被放大了 148%，左右各超出画面一部分，
+     所以届别标签要往里收，否则会被裁到屏幕外 */
+  .branch-tag--2019 { left: 22%;  top: 55%; }
+  .branch-tag--2020 { right: 20%; top: 52%; }
+  .branch-tag--2021 { left: 40%;  top: 1%; }
+  .tree-rings { display: none; }
+
+  /* 叶卡：固定到底部，像一张从页面边缘升起的卡片 */
+  .leaf__card,
+  .leaf[data-card="below"] .leaf__card {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: 18px;
+    z-index: 80;
+    width: min(88vw, 340px);
+    padding: 1.1rem 1.2rem;
+    border-radius: var(--r-md);
+    box-shadow: 0 24px 70px -20px rgba(14, 27, 38, 0.55);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-50%, 18px) scale(0.98);
+    transform-origin: 50% 100%;
+  }
+
+  .leaf__card::after { display: none; }
+
+  .leaf.is-open .leaf__card,
+  .leaf[data-card="below"].is-open .leaf__card {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  .leaf { z-index: 1; }
+  .leaf.is-open { z-index: 70; }
+
+  .tree-hint { margin-top: 1.2rem; }
+
+  .cohort-grid { grid-template-columns: 1fr; }
+  .cohort-card:last-child { grid-column: auto; min-height: 220px; }
+
+  .site-footer__inner { gap: 1.25rem; }
+  .site-footer__links { margin-left: 0; }
+}
+
+@media (max-width: 420px) {
+  .leaf { --k: 0.66; }
+  .tree-stage { width: 128%; margin-left: -14%; }
+  .site-header .btn--primary span { display: none; }
+}
+
+
+/* =========================================================================
+   14. 无障碍：尊重系统的“减少动态效果”
+   ========================================================================= */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  /* 保证叶子在动画被“瞬间结束”后仍然可见 */
+  .leaf,
+  .leaf--mini { opacity: 1; }
+
+  .tree-art { clip-path: none; }
+}
+
+
+/* =========================================================================
+   15. 届别弹层
+   -------------------------------------------------------------------------
+   用原生 <dialog> 实现单页弹层：
+   · 自带遮罩、Esc 关闭、背景 inert（不需要弹窗库）
+   · 内容由 main.js 按届别渲染：已收录成员 + 待收录占位卡
+   ========================================================================= */
+.cohort-dialog {
+  /* 先把浏览器给 dialog 的默认样式清掉 */
+  width: min(1080px, calc(100vw - 2.5rem));
+  max-width: none;
+  max-height: min(88vh, 920px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xl);
+  background: var(--paper-soft);
+  color: var(--ink);
+  box-shadow: 0 50px 120px -40px rgba(14, 27, 38, 0.55);
+  overflow: hidden;
+}
+
+.cohort-dialog::backdrop {
+  background: rgba(10, 20, 28, 0.45);
+  backdrop-filter: blur(8px) saturate(1.1);
+  -webkit-backdrop-filter: blur(8px) saturate(1.1);
+}
+
+/* 打开动画：面板从下方轻轻升起 */
+.cohort-dialog[open] {
+  animation: dialog-in 0.45s var(--ease-out);
+}
+
+.cohort-dialog[open]::backdrop {
+  animation: backdrop-in 0.4s ease;
+}
+
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(20px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes backdrop-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* 面板内部：头部固定、中间滚动、底部固定 */
+.cohort-dialog__inner {
+  display: flex;
+  flex-direction: column;
+  max-height: min(88vh, 920px);
+}
+
+.cohort-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: clamp(1.5rem, 3vw, 2.2rem) clamp(1.5rem, 3vw, 2.4rem) 1.1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.cohort-dialog__title {
+  margin: 0.35rem 0 0;
+  font-size: clamp(2rem, 4.4vw, 3rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.cohort-dialog__desc {
+  max-width: 46ch;
+  margin: 0.9rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+.cohort-dialog__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+  font-size: 0.74rem;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+.cohort-dialog__stats i { color: var(--red); font-size: 0.7em; }
+
+.cohort-dialog__dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.cohort-dialog__close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.3s ease,
+              border-color 0.3s ease,
+              transform 0.35s var(--ease-out);
+}
+
+.cohort-dialog__close:hover {
+  background: var(--white);
+  border-color: var(--line-strong);
+  transform: rotate(90deg);
+}
+
+/* 成员墙滚动区 */
+.cohort-dialog__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(1.2rem, 2.4vw, 1.8rem) clamp(1.5rem, 3vw, 2.4rem);
+}
+
+.cohort-dialog__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+/* 已收录成员：完整叶卡 */
+.member-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.15rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.member-card__head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.member-card__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, var(--blue) 0%, var(--blue-600) 100%);
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 0.98rem;
+  font-weight: 500;
+}
+
+.member-card__name {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.member-card__meta {
+  margin: 0.1rem 0 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.member-card__quote {
+  display: block;
+  margin: 0.9rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid rgba(179, 36, 34, 0.35);
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
+.member-card__book {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: 0.9rem;
+  font-size: 0.72rem;
+  color: var(--blue);
+}
+
+.member-card__book i { font-size: 0.75em; opacity: 0.8; }
+
+/* 待收录成员：虚线占位卡，让“还缺几个人”一眼可见 */
+.member-card--pending {
+  justify-content: center;
+  border-style: dashed;
+  background: transparent;
+}
+
+.member-card--pending .member-card__avatar {
+  background: var(--blue-50);
+  border: 1px dashed rgba(0, 77, 161, 0.25);
+  color: var(--blue);
+  font-size: 0.8rem;
+}
+
+.member-card--pending .member-card__name {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.member-card--pending .member-card__quote {
+  margin-top: 0.6rem;
+  padding-left: 0;
+  border-left: 0;
+  font-size: 0.76rem;
+  color: var(--muted-light);
+}
+
+/* 底部 */
+.cohort-dialog__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 1rem clamp(1.5rem, 3vw, 2.4rem) 1.2rem;
+  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.cohort-dialog__foot p {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+/* 弹层打开时锁住页面滚动，避免背景跟着滑 */
+html.is-dialog-open,
+html.is-dialog-open body {
+  overflow: hidden;
+}
+
+@media (max-width: 860px) {
+  .cohort-dialog__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 手机上弹层变成全屏，更像“翻开一册” */
+@media (max-width: 720px) {
+  .cohort-dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .cohort-dialog__inner { max-height: 100dvh; }
+
+  .cohort-dialog__grid { grid-template-columns: 1fr; }
+
+  .cohort-dialog__head {
+    padding-top: calc(1.1rem + env(safe-area-inset-top));
+  }
+
+  .cohort-dialog__foot {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+}
